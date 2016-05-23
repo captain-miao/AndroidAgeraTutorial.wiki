@@ -1,3 +1,30 @@
+**The Example：**
+```
+         mRepository = Repositories.repositoryWithInitialValue(Result.<List<GirlInfo>>absent())
+                 .observe(mObservable)
+                 .onUpdatesPerLoop()
+                 .goTo(networkExecutor)
+                 .getFrom(new GirlsSupplier(new Supplier<Integer>() {
+                     @NonNull
+                     @Override
+                     public Integer get() {
+                         return mPagination;
+                     }
+                 }))
+                 .thenTransform(new Function<Result<ApiResult<GirlInfo>>, Result<List<GirlInfo>>>() {
+                     @NonNull
+                     @Override
+                     public Result<List<GirlInfo>> apply(@NonNull Result<ApiResult<GirlInfo>> input) {
+                         if (input.succeeded() && !input.get().error) {
+                             return Result.success(input.get().results);
+                         } else {
+                             return Result.absent();
+                         }
+                     }
+                 })
+                 .onDeactivation(RepositoryConfig.SEND_INTERRUPT)
+                 .compile();
+```
 **need familiar with these:**
 ```
 //Observable
