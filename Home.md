@@ -4,9 +4,10 @@ Google Agera wiki
 
 ![Agera](https://github.com/google/agera/blob/master/doc/images/agera.png)
 
-Agera (Swedish for “to act”) is a super lightweight Android library that helps prepare data for consumption by the Android application components (such as Activities), or objects therein (such as Views), that have life-cycles in one form or another. It introduces a flavor of functional reactive programming, facilitates clear separation of the _when_, _where_ and _what_ factors of a data processing flow, and enables describing such a complex and asynchronous flow with a single expression, in near natural language.
+Agera (瑞典文的意思是"采取行动")是一个超轻量级的Android库, 帮助Android应用中有生命周期的组件(比如:Activities)或者组件中的对象(比如:Views)预准备数据. 
+通过加入函数式响应式编程，Agera可以在_when_, _where_ and _what_层面上更清晰的分离data处理流程，并且可以使用接近自然语言的单个表达式就能编写一个复杂的异步流.
 
-Below is an sample demonstrating some of the features of Agera. This wiki together with the javadoc, explains how each part of Agera works.
+下面是一个Agera一些功能的示范例子。此文档(和javadoc一起)将介绍Agera各个部分是如何工作的。
 
 ```java
 public class AgeraActivity extends Activity
