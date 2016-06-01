@@ -1,14 +1,14 @@
-The data processing flow of a compiled repository is data structure agnostic (barring the `Result` wrapper). In practice, it is very common to deal with lists (for use in a RecyclerView, for example). In particular, the following flow is typical for a process that renders a list of data downloaded over the network:
+compiled repository的数据处理流程可以做到数据类型无关的(除了封装的`Result`哈，ps:就是说泛型呗)。 在实践中, 很常见的list数据处理(比如 RecyclerView中)。尤其像下面这种典型的从网络下载list数据的处理流:
 
-1. Download the data as a byte array;
-2. Parse the data into some object representation;
-3. Extract the items from the object representation;
-4. Perform any additional transformation for each item into a form (UI model object) ready to render by an Adapter, and/or, perform any filtering task on the list to include or exclude specific items;
-5. Set the resulting list as the data source of the Adapter.
+1. 下载数据:byte[]类型;
+2. 将byte[]解析成数据对象;
+3. 从数据对象中读取内容;
+4. 数据给UI层(比如 Adapter)展示前，对数据可以做一些转换工作：对list进行and、or、sort等任何集合筛选操作；
+5. 将结果集(list)设置为Adapter的数据源。
 
-The coder may want to encapsulate the first 4 steps into a `Function`, to be called by a compiled repository, and implement step 5 as an `Updatable` in reaction to that repository, which supplies a list of UI model objects. If most subroutines (e.g. the one for transforming the data models into UI models) are separately available, wrapping the overall process into a `Function` is mostly boilerplate code and may affect readability.
+开发者也许想把前4步封装成一个函数`Function`，这个叫做：a compiled repository，然后用一个 `Updatable` 作为repository的响应实现第5步, 为UI提供list数据。如果大多数子程序都单独编写UI模型转换方法，势必影响代码可读性 (比如：将领域模型数据转换成UI模型数据)。
 
-Agera provides the utility to compile a function from smaller, _reused_ operators, in the same style as a compiled repository:
+Agera 为compiled repository提供了实用工具：编译规模较小，可重用操作符，相同风格:
 
 ```java
 // For type clarity only, the following are smaller, reused operators:
@@ -28,6 +28,6 @@ Function<String, List<UiModel>> urlToUiModels =
         .thenLimit(5);
 ```
 
-The term _reused_ means that the logic behind the operator is already required elsewhere in the code, and it takes very little work to wrap them into the operator interfaces to make them useful in the compiled function. Otherwise, if it takes more than a couple of additional `Function`/`Predicate` definitions to be able to use the function compiler, the incurred overhead (both at compile time due to the additional classes, and at runtime due to loading those classes, creating objects of them, and chaining them into a compiled function) will make it a worse choice than simply writing a custom `Function`. One golden rule the coder can consider using is that the function compiler should be used only when it results in a net reduction of lines of code (taking into account the extra operators needed).
+所谓_reused_是指 operator背后的逻辑部分在别的地方需要使用到, 并且只需要一小点工作就可以包装成有用的operator接口。此外，如果超过`Function`/`Predicate`的函数定义(ps:相对复杂的函数)，更要使用function compiler, 要比简单写一个自定义的`Function`好的多，已经发生的开销 (编译时间：编译附加的类的时间；运行时时间：加载、创建、链接这些类的时间)。使用function compiler可以有效减少代码行。
 
-The function compiler is supported by the compiler state interfaces defined in the `FunctionCompilerStates` interface. Like using the [[repository compiler|Compiled-repositories]], the expression that compiles a function should not be broken in the middle.
+function编译器对应的编译器状态，定义在`FunctionCompilerStates` 接口中。 就像使用 [[repository compiler|Compiled-repositories]], 编译function的表达式是不能中间中断的.
