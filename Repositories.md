@@ -1,15 +1,31 @@
-As mentioned [[earlier|Reactive-programming#push-event-pull-data]], a `Repository` is an observable that supplies data and defines an event as a change of the supplied data. The data can be obtained using `Repository.get()`.
+如[[上一篇|Reactive-programming#push-event-pull-data]]所讲, 
+`Repository`是一个_observable_，可以提供数据，还可以定义在提供数据发生变化时的事件。 
+获取数据方法：`Repository.get()`.
 
-# Simple repositories
+# 简单的 repositories
 
-A simple repository can be created using one of the utility methods in the class `Repositories`. The choices are:
-* The _static repository_ that supplies the same value and does not generate any events;
-* The _mutable repository_ that allows changing its value and generates events whenever the value is being updated to a different one (according to `Object.equals(Object)`).
+简单的repository可以使用`Repositories`类中的工具方法来创建。  
+有如下选择:
+* _static repository_：提供相同的数据源而且不生成通知事件,只有get()方法;
+* _mutable repository_：可提供变化的数据源(accept输入->get输出)，数据变化时生成通知事件(依赖方法`Object.equals(Object)`).
 
-By nature, these simple repositories will always supply the most up-to-date data, whether they are activated or not.
+本质上说，简单的repository总是提供最新数据，不论它们是否被激活。
 
-# Complex repositories
+```
+private void setUpRepository() {
 
-A complex repository can react to other repositories, or any observables in general (the _event sources_ of this repository), and produce its values using an internal process that transforms the data obtained from other data sources, synchronously or asynchronously. The data supplied by such a repository is kept up to date in reaction to the events from the event sources, but due to the processing complexity, the repository may choose _not_ to keep its data up to date when inactive. Any data consumer should express its intention to consume the data by registering an updatable. This activates the repository, but does not necessarily immediately bring the data up to date; the consumer may still see stale data until the repository dispatches the first event.
+    mRepository = Repositories.repository(object);
+    // or
+    mRepository = Repositories.mutableRepository(object);
+}
+```
 
-Agera provides a [[repository compiler|Compiled-repositories]] that helps declare and implement a complex repository in near natural language.
+# 复杂的 repositories
+
+复杂的repository可以相应其他repositories、任意observables(也可以是该repository的事件), 
+并把从其他数据源获取的数据经过同步或者异步内部转换处理后作为repositories的产出值。 
+从响应事件中repository的数据提供者总保持数据最新的，但由于处理的复杂性，在repository不活动时，可以选择不保持数据为最新的。 
+任何数据消费者都需要通过注册updatable来表示自己需要读取数据的意图。
+repository进入活动状态，但数据不用立即更新，消费者看到的数据仍然是旧的，直到repository分发第一个事件。
+
+Agera 提供了[[repository compiler|Compiled-repositories]]类，帮助以接近自然语言的表达式来声明、实现复杂的repository。
