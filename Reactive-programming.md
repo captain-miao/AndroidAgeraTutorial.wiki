@@ -1,19 +1,70 @@
-Agera uses the well-known _observer pattern_ as the driving mechanism behind its reactive programming paradigm. An observable is represented by the interface `Observable`, and is responsible for broadcasting events to all registered observers. An observer is represented by the interface `Updatable`, can be registered to and deregistered from `Observable` objects, and reacts to the events by updating itself, hence the name.
+Agera使用著名的_观察者模式_实现响应式编程的驱动机制。被观察者(observable)实现`Observable`接口， 并向所有注册的观察者们(observers)广播事件。观察者(observer)实现`Updatable`接口, 可以注册和注销到`Observable`中，接受通知事件触发更新操作，故此命名为`Updatable`
 
-The remainder of this wiki uses the word _observable_ and _updatable_ as nouns, to refer to Java objects implementing these two interfaces, respectively.
+### `Observable`
+```
+public interface Observable {
+
+  void addUpdatable(@NonNull Updatable updatable);
+
+  void removeUpdatable(@NonNull Updatable updatable);
+}
+```
+### `observer`
+```
+public interface Updatable {
+
+  void update();
+}
+```
+
+接下来的文档中，将用_observable_和_updatable_来表示被观察者和观察者对象。
 
 # Push event, pull data
 
-Agera uses a _push event, pull data_ model. This means that the events do not carry any data, and that an updatable is responsible for (re-) fetching data from its data source dependency when performing self-updates, if/when necessary.
+Agera 使用 _push event, pull data_ 模型。push event：_observable_只是事件通知，不携带任何数据, pull data：_updatable_可以自己主动从数据源拉取数据。
 
-In this way, the data supplying responsibility is removed from the `Observable` interface, allowing it to encapsulate simple events like a button click, a pull-to-refresh trigger, a signal to re-sync (sent to the app as a GCM message), etc.
+这种_push event, pull data_ 模型, 观察者就不需要提供数据了(ps:通常意义上的观察者模式是支持带数据和不带数据的), 可以封装简单的事件，比如 按钮点击事件，下拉刷新触发事件,a signal to re-sync (sent to the app as a GCM message)等。
+```
+    // push event
+    mObservable = new OnClickObservable() {
+        @Override
+        public void onClick(View view) {
+            dispatchUpdate();
+        }
+    };
 
-However, observables commonly also supply data. An observable that supplies data and defines an event as a change of the supplied data is called a `Repository`. This does not change the _push event, pull data_ model: the repository notifies the registered updatables to update themselves when the data changes; and the updatables pull data from the repository when they individually react to this event. One benefit of this model is that the data consumption is separate from the event dispatch, allowing the repository to perform lazy calculation.
+    @Override
+    public void update() {
+    	// pull data
+        String result = mRepository.get();
+        mBinding.setImageUrl(result);
+    }
+```
 
-Due to the push event, pull data model and the general multi-threaded handling, an updatable may not see the full change history of a repository’s data. This is by design: in most cases (particularly for updating the app’s UI), only the latest, most up-to-date data should matter. 
+但是, observables一般也提供数据。一个可以提供数据，可以定义事件源，并且通过事件变化来提供数据的_observable_，称为`Repository`. 这并没有改变_push event, pull data_ 模型: 当数据变化时，repository通知所有观察者更新；观察者各自从repository拉取数据响应事件。这种模型的好处是：将数据和事件通知分离，repository可以实现懒加载.
 
-The standard implementation of a reactive client in the Agera style consists of the following:
-* Register an updatable to the appropriate observables that notify of events of relevance;
-* Optionally manually invoke the updatable to initialize or correct any client state;
-* Wait for the updatable to be invoked by any observable, and when invoked, update the client state as necessary using data newly pulled from the data sources;
-* Unregister the updatable from the same set of observables when reaction is no longer needed.
+_push event, pull data_模型在多线程环境下,updatable可能看不到所有的历史数据。这样特意设计的: 因为大多数情况下(尤其更新app UI), 本来就只需要关心最新的数据。 
+
+一个典型Agera风格的响应式Client由以下几部分组成：
+* 向Observables注册一个Updatable，用于事件通知;
+* 可直接调用update，来初始化或更改Client状态;
+* 等待Observables的通知，拉取最新的数据来更新Client;
+* 当不需要事件了，需要向Observables注销updatable，释放资源。
+
+ps: 一个Repository的定义
+```
+    // 数据源 text color Supplier
+    Supplier<Integer> supplier = new Supplier<Integer>() {
+        @NonNull
+        @Override
+        public Integer get() {
+            return MockRandomData.getRandomColor();
+        }
+    };
+    
+    mRepository = Repositories.repositoryWithInitialValue(0)
+            .observe(mObservable)// 事件源
+            .onUpdatesPerLoop()
+            .thenGetFrom(supplier)// 数据源
+            .compile();
+```
