@@ -41,7 +41,7 @@ Agera 使用 _push event, pull data_ 模型。push event：_observable_只是事
     }
 ```
 
-但是, observables一般也提供数据。一个可以提供数据，可以定义事件源，并且通过事件变化来提供数据的_observable_，称为`Repository`. 这并没有改变_push event, pull data_ 模型: 当数据变化时，repository通知所有观察者更新；观察者各自从repository拉取数据响应事件。这种模型的好处是：将数据和事件通知分离，repository可以实现懒加载.
+但是, observables一般也提供数据。一个可以提供数据，可以定义事件源，并且通过事件变化来提供数据的_observable_，称为`Repository`。这并没有改变_push event, pull data_ 模型: 当数据变化时，repository通知所有观察者更新；观察者各自从repository拉取数据响应事件。这种模型的好处是：将数据和事件通知分离，repository可以实现懒加载.
 
 _push event, pull data_模型在多线程环境下,updatable可能看不到所有的历史数据。这样特意设计的: 因为大多数情况下(尤其更新app UI), 本来就只需要关心最新的数据。 
 
