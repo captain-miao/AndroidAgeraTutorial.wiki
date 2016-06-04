@@ -43,7 +43,7 @@ Agera 使用 _push event, pull data_ 模型。push event：_observable_只是事
 
 但是, observables一般也提供数据。一个可以提供数据，还可以定义在提供数据发生变化时的事件的_observable_，称为`Repository`。这并没有改变_push event, pull data_ 模型: 当数据变化时，repository通知所有观察者更新；观察者各自从repository拉取数据响应事件。这种模型的好处是：将数据和事件通知分离，repository可以实现懒加载.
 
-_push event, pull data_模型在多线程环境下,updatable可能看不到所有的历史数据。这样特意设计的: 因为大多数情况下(尤其更新app UI), 本来就只需要关心最新的数据。 
+由于_push event, pull data_模型和多线程情况下，观察者可能看不到数据全部的更新记录。这是特意设计的: 因为大多数情况下(尤其更新app UI), 本来就只需要关心最新的数据。 
 
 一个典型Agera风格的响应式Client由以下几部分组成：
 * 向Observables注册一个Updatable，用于事件通知;
