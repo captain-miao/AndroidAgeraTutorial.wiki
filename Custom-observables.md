@@ -1,16 +1,19 @@
-Agera provides everything needed to implement a custom observable with ease.
+Agera 可以按需自定义observable。
 
-# Proxy observables
+# Proxy observables(代理被观察者)
 
-A _proxy observable_ is an observable that simply passes on other observables’ (the _source observables_’) events, with little to no processing. The utility class `Observables` provides creator methods of the following standard proxy observables:
+代理被观察者是简单的代其他被观察者分发通知事件，几乎不做处理。工具类(`Observables`)提供了如下创建代理被观察者的方法：
 
-- `compositeObservable` that composites multiple source observables;
-- `conditionalObservable` that suppresses events from a source observable during the times a specified condition does not hold;
-- `perMillisecondObservable` and `perLoopObservable` that throttle the event frequency of a source observable.
+- `compositeObservable`: 组合多观察(事件)源;
+- `conditionalObservable`: 通过被观察者设置的条件来控制事件通知;
+- `perMillisecondObservable` and `perLoopObservable`:  限制事件通知频率。
 
 # BaseObservable
 
-The base class `BaseObservable` has full implementation of the updatable registration, deregistration and notification adhering to the [[threading contract|Observables-and-updatables#threading]]. Subclassing it is the easiest way to create a custom observable. A subclass simply needs to call `dispatchUpdate()`, from any thread, whenever an event needs to be sent. As an example, the following class translates a View’s click event into an observable:
+基类`BaseObservable`实现了注册、注销观察者和通知给[[threading contract|Observables-and-updatables#threading]]。
+继承`BaseObservable`是创建一个自定义被观察者的最简单的方法。
+在任何线程，当要发送事件通知的时候，子类只需要调用`dispatchUpdate()`方法。
+举个例子，下面的类将View的点击事件实现为被观察者：
 
 ```java
 public class ViewClickedObservable extends BaseObservable
@@ -23,16 +26,40 @@ public class ViewClickedObservable extends BaseObservable
 }
 ```
 
-A `BaseObservable` subclass can monitor the observable’s activation lifecycle by overriding `observableActivated()` and `observableDeactivated()`, which will be called at the start and end of the activation lifecycle, respectively. These two methods are called from the `BaseObservable`’s worker Looper thread -- the thread from which the `BaseObservable` instance was instantiated. This alleviates the need of any synchronization lock in most typical scenarios, where the main Looper is the worker Looper behind all observables in the whole app.
+`BaseObservable`的子类可以重写`observableActivated()` 和 `observableDeactivated()`方法，可以监测被观察者的激活周期，分别在激活和去激活的时候调用。
+这两个方法是在`BaseObservable`的线程上调用的-- 也就是实例化`BaseObservable`的线程。
+这减轻任何同步锁在最典型的情况下的需要，使用main Looper作为所有被观察者的worker Looper。
 
 # UpdateDispatcher
 
-When it is impossible or suboptimal to subclass `BaseObservable`, for example when the potential class already has a base class, it is still easy to directly implement the `Observable` interface. An `UpdateDispatcher` instance (an update dispatcher) helps a custom observable manage the client updatables the same way as `BaseObservable`, complying with the same threading contract.
+当不能或者不方便继承`BaseObservable`的时候(比如：已经继承一个基类)，也可以很容易的实现自定义被观察者，直接实现`Observable`接口。 
+`UpdateDispatcher`实例(更新事件分发器)帮助自定义的被观察者管理客户端更新事件(和继承`BaseObservable`一样), 具有相同的线程规则。
 
-The custom observable should create a privately owned update dispatcher using `Observables.updateDispatcher()`, or the overload that accepts an `ActivationHandler` instance. The `ActivationHandler` interface defines the `observableActivated` and `observableDeactivated` methods that allow monitoring the activation lifecycle. Like `BaseObservable`, the update dispatcher requires a worker Looper to function, and so should be created from a Looper thread.
+自定义的被观察者应该创建一个私有更新分发器调用`Observables.updateDispatcher()`，或者接受`ActivationHandler`实例。
+`ActivationHandler`定义了`observableActivated` 和 `observableDeactivated`方法，可以监测被观察者的激活周期。
+像`BaseObservable`一样，更新分发器需要有Looper的线程上工作，所以需要在有Looper的线程上创建。
 
-The custom observable implementation should simply forward all updatable registration and deregistration calls to the update dispatcher. To send an event to all client updatables, call `UpdateDispatcher.update()`. This familiar name means that the update dispatcher is conveniently an updatable, so if the custom observable is itself a proxy observable and needs to register an internal updatable to other event sources, it can simply use its update dispatcher.
+自定义的被观察者应该简单地转发所有的注册和注销观察者调用来更新。要向所有观察者发送事件调用`UpdateDispatcher.update()`。
+名符其实，更新分发器可以方便更新，所以自定义的被观察者自己就是一个代理，需要注册一个内部观察者到其他事件源，可以简单地使用它的更新分发。
+这熟悉的名字意味着更新调度是方便可更新的，因此如果自定义观察到的是自己观察到的一个代理，需要注册一个内部更新到其他事件源，它可以简单地使用它的更新调度。
 
-As an extra tip, `UpdateDispatcher` is also a subtype of `Observable` and can also be used as a basic observable. Like how a mutable repository bridges the producer and consumer of data, an update dispatcher bridges the producer and consumer of events. The data producer uses the `Receiver` side of the `MutableRepository` interface to supply data, and the consumer uses the `Repository` side to watch and consume data. Likewise, the event producer uses the `Updatable` side of the `UpdateDispatcher` interface to send events, and the event consumer uses the `Observable` side to receive events.
+一个额外的提示点, 
+`UpdateDispatcher`也是`Observable`的一个子类型，也可以作为被观察者使用。就像可变repository作为数据生产者和消费者的桥梁，`UpdateDispatcher`作为事件生产者和消费者的桥梁。
+数据生产者使用`Receiver`作为`MutableRepository`提供数据方, 数据消费者使用`Repository`作为数据消费方。 
+同样, 事件生产者使用`Updatable`作为`UpdateDispatcher`发送事件方, 事件消费者使用`Observable`作为事件消费方。
 
-See a sample use of update dispatcher in the [[next page|Incrementally-Agerifying-legacy-code]].
+参考更新分发(update dispatcher)示例:[[下一篇|Incrementally-Agerifying-legacy-code]]。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
