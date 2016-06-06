@@ -1,5 +1,5 @@
-# Agera wiki 中文版  
-Google Agera wiki  
+# Agera Wiki 中文版  
+Google Agera Wiki  
 > https://github.com/google/agera/wiki
 
 ![Agera](https://github.com/google/agera/blob/master/doc/images/agera.png)
