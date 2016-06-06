@@ -49,8 +49,8 @@ public final class MyListenable extends SomeBaseClass implements Observable {
   }
 }
 ```
-# Exposing synchronous operations as repositories(揭秘repository的同步操作)
-
+# Exposing synchronous operations as repositories  
+> (揭秘repository的同步操作)  
 Java本质是一种同步语言，如：在Java中最低级别的操作都是同步方法。 当操作可能会花一些时间才能返回(耗时操作)，这种方法通常称为阻塞方法，而且禁止开发者在主线程(UI Thread)调用。
 
 假设app的UI需要从阻塞的方法获得数据。Agera可以很容易的通过后台线程完成调用，然后UI可以在主线程中接收数据。首先，这个阻塞操作需要封装成一个Agera操作，像这样：
@@ -132,8 +132,8 @@ Repository<Result<ResponseBlob>> responseRepository =
 这部分代码段还演示了一点：通过给操作一个特殊的名字，让repository的编译表达式更易读。  
 
 
-# Wrapping asynchronous calls in repositories(repository的异步调用封装)
-
+# Wrapping asynchronous calls in repositories  
+> (repository的异步调用封装)  
 现在的很多Library都有异步API和内置的线程，但是客户端不能控制或禁用。
 app中有这样的Library的话，引入Agera将是一个具有挑战性的工作。
 一个直接的办法就是找到Library中同步选择的点，采用[[如上段所述|Incrementally-Agerifying-legacy-code#exposing-synchronous-operations-as-repositories]]方法。
