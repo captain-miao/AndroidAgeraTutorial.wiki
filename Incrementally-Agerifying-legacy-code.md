@@ -1,10 +1,11 @@
-Agera introduces a code style perhaps most suited for new apps being built from the ground up. This page contains tips to help coders who wish to migrate legacy code to Agera (_Agerify_), to do so incrementally.
+Agera引入的代码风格也许适合从零开始的新建app项目。这篇包括一些提示，来帮助想在遗留代码中使用Agera的开发者，如此往下做。
 
-# Upgrading legacy observer pattern
+# Upgrading legacy observer pattern(升级原有观察者模式)
 
-The observer pattern has many ways of implementation and not all of them can be migrated to the Agera-style observable-updatable class structure in a straightforward manner. Below is an example demonstrating one way to add the `Observable` interface on a legacy “listenable” class.
+观察者模式有很多种实现方式，但不是所有的都可以通过简单的放入迁入到Agera中。下面是一个例子：演示将一个监听(listenable)类添加到`Observable`接口的一种方法。
 
-The class `MyListenable` allows listeners (`Listener` interface implementations) to be added and removed via `addListener` and `removeListener`. As a demonstration of extra burden, it inherits `SomeBaseClass`. The example uses an update dispatcher to work around the single-base-class constraint, and uses an inner class `Bridge` to bridge the two eras of this class, keeping its full original API while making it Agera-observable.
+`MyListenable`类可以增加(`addListener`)和删除(`removeListener`)`Listener`，作为额外完整的演示，它继承了`SomeBaseClass`。
+该实例使用`UpdateDispatcher`来解决Java的单继承约束，使用一个内部类(`Bridge`)来做桥接， 保持其完整的原始API，同时也使Agera可见。
 
 ```java
 public final class MyListenable extends SomeBaseClass implements Observable {
@@ -48,11 +49,11 @@ public final class MyListenable extends SomeBaseClass implements Observable {
   }
 }
 ```
-# Exposing synchronous operations as repositories
+# Exposing synchronous operations as repositories(揭秘repository的同步操作)
 
-Java is intrinsically a synchronous language -- as in, the lowest level operations that can be done in Java are with synchronous methods. When an operation may spend some time to produce the return value, such a method is usually called a blocking method, and the coder is warned not to call it from the app’s main thread.
+Java本质是一种同步语言，如：在Java中最低级别的操作都是同步方法。 当操作可能会花一些时间才能返回(耗时操作)，这种方法通常称为阻塞方法，而且禁止开发者在主线程(UI Thread)调用。
 
-Assume that the app’s UI requires some data that can be obtained from a blocking method call. Agera’s compiled repository makes it easy to move the actual calling to a background executor, and due to the threading contract, the UI can consume the data freely from the main thread, from which it observes the repository. Firstly, the method call should be wrapped in an Agera operator, like so:
+假设app的UI需要从阻塞的方法获得数据。Agera可以很容易的通过后台线程完成调用，然后UI可以在主线程中接收数据。首先，这个阻塞操作需要封装成一个Agera操作，像这样：
 
 ```java
 public class NetworkCallingSupplier implements Supplier<Result<ResponseBlob>> {
@@ -80,7 +81,11 @@ Repository<Result<ResponseBlob>> responseRepository =
         .compile();
 ```
 
-The code snippet above assumes the request to be known before the repository is compiled, and to never change. This can be easily upgraded in response to the need to change the request dynamically and even during the same activation lifecycle of the repository. To allow the request to change, simply use a mutable repository as the storage. Optionally, to allow the first request to be provided after the repository is made, wrap the request in a `Result` and initialize the mutable repository with `absent()`. Such usage of the mutable repository is similar to using a mutable variable (optionally nullable), hence the name `requestVariable`.
+上面的代码段假定了，在Repository.compile()之前这个请求是已知且永远不变的。
+这个很容易升级成为一个动态请求，甚至在repository同样的激活周期期间。
+要可以修改请求，简单的方式是使用`MutableRepository`。
+此外，为了在第一次请求为完成之前就可以提供数据，可以在`Result`中一个提供初始值：`absent()`。
+MutableRepository这种用法类似于是一个可变的变量(可为null)，故命名为`requestVariable`。
 
 ```java
 // MutableRepository<RequestBlob> requestVariable =
@@ -90,7 +95,7 @@ MutableRepository<Result<RequestBlob>> requestVariable =
     mutableRepository(Result.<RequestBlob>absent());
 ```
 
-Then, instead of wrapping the blocking method call in a supplier, use a function to take in the dynamic request:
+然后, 不是在supplier中封装阻塞方法，使用function实现动态请求:
 
 ```java
 public class NetworkCallingFunction
@@ -109,7 +114,7 @@ public class NetworkCallingFunction
 Function<RequestBlob, Result<ResponseBlob>> networkCallingFunction =
     new NetworkCallingFunction();
 ```
-The upgraded repository can be compiled like so:
+升级后的repository可以像这样compiled：
 ```java
 Result<ResponseBlob> noResponse = Result.absent();
 Function<Throwable, Result<ResponseBlob>> withNoResponse =
@@ -124,13 +129,17 @@ Repository<Result<ResponseBlob>> responseRepository =
         .thenTransform(networkCallingFunction)
         .compile();
 ```
-The code snippet above also demonstrates a trick to make the repository compiling expression more readable: by giving the operators special names.
+这部分代码段还演示了一点：通过给操作一个特殊的名字，让repository的编译表达式更易读。  
 
-# Wrapping asynchronous calls in repositories
 
-Many libraries nowadays have an asynchronous API and built-in threading functionalities that client code could not control or disable. Having one such library in the code may make it more challenging to Agerify the whole app. An apparent solution is to find a synchronous alternative of that library, and apply the [[pattern demonstrated above|Incrementally-Agerifying-legacy-code#exposing-synchronous-operations-as-repositories]]. A non-solution (anti-pattern) is to go to a background thread, perform the asynchronous call and wait for the result while blocking the thread, and return the result “synchronously”. This section discusses an adequate workaround when the apparent solution is infeasible.
+# Wrapping asynchronous calls in repositories(repository的异步调用封装)
 
-One recurring pattern of asynchronous calls is the request-response structure. The example below assumes the following detail of the structure, which also allows unfinished work to be cancelled, but which does not specify the thread from which the callback will be invoked:
+现在的很多Library都有异步API和内置的线程，但是客户端不能控制或禁用。
+app中有这样的Library的话，引入Agera将是一个具有挑战性的工作。
+一个直接的办法就是找到Library中同步选择的点，采用[[如上段所述|Incrementally-Agerifying-legacy-code#exposing-synchronous-operations-as-repositories]]方法。
+另一个方式(反模式)：切换后台线程执行异步调用并等待结果，然后同步拿结果。上面方式不可行时，这一节讨论一个合适的解决方法。
+
+异步调用的一个循环模式是请求-响应 结构。下面的示例假定这样结构：未完成的工作可以被取消，但是不指定回调的线程。
 
 ```java
 interface AsyncOperator<P, R> {
@@ -146,7 +155,8 @@ interface Cancellable {
 }
 ```
 
-The repository below exposes the response from a given `AsyncOperator`, for a request whose parameter is decided on each activation of the repository (abstracted with a supplier). The code assumes the underlying `AsyncOperator` already has adequate caching, and therefore duplicate requests do not hinder performance.
+下面repository例子，使用`AsyncOperator`提供数据, 完成响应式请求(一个抽象的supplier类)。
+这段代码假定`AsyncOperator`已经有足够的缓存，因此重复的请求不会影响性能。 
 
 ```java
 public class AsyncOperatorRepository<P, R> extends BaseObservable
@@ -192,7 +202,8 @@ public class AsyncOperatorRepository<P, R> extends BaseObservable
 }
 ```
 
-This class can be easily upgraded to allow changing the request parameter, and the process is similar to an earlier discussion: let the request parameter be provided through a repository, and let the `AsyncOperatorRepository` observe the request parameter changes. On activation and on seeing the request parameter change, cancel any ongoing request and send out a fresh request, like so:
+这个类可以很容易地升级到可以修改请求参数，而这个过程就类似于前面的讨论：让repository提供请求参数，并让`AsyncOperatorRepository`观察请求参数变化。
+在激活期间，观察请求参数的变化，取消任何正在进行的请求，并发出新的请求，如下所示：
 
 ```java
 public class AsyncOperatorRepository<P, R> extends BaseObservable
