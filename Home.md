@@ -162,4 +162,4 @@ public interface Repository<T> extends Observable, Supplier<T> {
 > 翻译为：数据处理流程    
 
 ### When, Where, What
-> 翻译为：什么时候(时机)，什么线程上，什么数据  
+> 翻译为：什么时候(时机)，什么线程上[执行]，什么数据  
