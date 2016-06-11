@@ -148,10 +148,10 @@ public interface Repository<T> extends Observable, Supplier<T> {
 用途：注册观察者：数据仓库变为激活状态；注销观察者：数据仓库变为非激活状态。
 
 ### Active
-> 翻译为：激活状态  
+> 翻译为：激活状态、活动状态    
 
 ### Inactive
-> 翻译为：非激活状态  
+> 翻译为：非激活状态、非活动状态     
 
 ### worker Looper thread
 > 翻译为：有Looper的线程  
@@ -159,7 +159,10 @@ public interface Repository<T> extends Observable, Supplier<T> {
 更多参考：[Android-Handler](https://github.com/captain-miao/AndroidMultithreadingTutorial/wiki/3.-Android-Handler)。 
 
 ### Data Processing Flow
-> 翻译为：数据处理流程    
+> 翻译为：数据处理流程      
 
 ### When, Where, What
-> 翻译为：什么时候(时机)，什么线程上[执行]，什么数据  
+> 翻译为：什么时候(时机)，什么线程上[执行]，什么数据       
+
+### compiled repository
+> 翻译为：编译数据仓库    
